@@ -748,6 +748,7 @@ body.pv .seach,body.pv .notice{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rarenote{background:rgba(158,61,69,.16);border-color:rgba(227,199,196,.3)}:root:not([data-theme="light"]) .rarenote b{color:#f0c4c8}:root:not([data-theme="light"]) .rarenote li{color:#e8d5d6}}
 :root[data-theme="dark"] .rarenote{background:rgba(158,61,69,.16);border-color:rgba(227,199,196,.3)}:root[data-theme="dark"] .rarenote b{color:#f0c4c8}:root[data-theme="dark"] .rarenote li{color:#e8d5d6}
 .card.txt .tx>b{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.card.txt .tx>b:has(>.l7){gap:2px}.card.txt .tx>b .l7{display:block;font-size:15.5px;font-weight:700;line-height:1.5;color:var(--ink)}.card.txt .tx>b .l7a{font-weight:800}.card.txt .tx>b .l7b{padding-left:16px;text-indent:-16px}.card.txt .l7b i{display:inline-block;width:16px;text-indent:0;font-style:normal;color:var(--accent)}.card.txt .tx>b .l7c,.card.txt .tx>b .l7d{padding-left:16px;font-size:13px;font-weight:500;color:var(--muted)}.card.txt .l7c mark{background:rgba(242,184,0,.2);color:var(--ink);font-weight:700;padding:1px 6px;margin-left:-6px;border-radius:4px}
 .card.txt .dm{display:block;font-size:15.5px;font-weight:700;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 .card.txt .mk{background:linear-gradient(transparent 64%,color-mix(in srgb,var(--accent,#2f6aa3) 26%,transparent) 64% 92%,transparent 92%);box-shadow:inset 0 -1.5px 0 var(--accent,#2f6aa3);padding:0 2px;margin:0 -2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .card.txt .ds{display:flex;gap:5px;font-size:13px;font-weight:500;line-height:1.5;color:var(--muted,#5b6b7a);word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
@@ -1907,7 +1908,7 @@ function cardHtml(x,xl,rare){
       var h2=(parTxt?'<span class="tk par">'+esc(parTxt)+'</span>':'')+terms.filter(function(t){return !(inl&&t==='집행문');}).map(function(t){return '<span class="tk">+ '+(/집행문|양도양수계약서|양도통지서/.test(t)?'<span class="hot">'+esc(t)+'</span>':esc(t))+'</span>';}).join('');
       tt='<span class="leadrow">'+l1+'</span>'+(h2?'<span class="rest">'+h2+'</span>':'');}
     else tt=LH(x.t);}
-  else{var mo=String(x.t).match(/^(.*?)\s*\((또는 [^)]*)\)$/);if(mo){tt=mo[1].split(' + ').map(function(p,i){return '<span class="nw">'+(i?'+ ':'')+esc(p)+'</span>';}).join(' ')+'<span class="sb2">('+esc(mo[2])+')</span>';}}
+  else{var mo=String(x.t).match(/^(.*?)\s*\((또는 [^)]*)\)$/);if(mo){var L7=mo[1].split(' + ');tt='<span class="l7 l7a">'+esc(L7[0])+'</span>'+L7.slice(1).map(function(p){return '<span class="l7 l7b"><i>+</i>'+esc(p)+'</span>';}).join('')+(x.id==='s_ctn'?'<span class="l7 l7c"><mark>채권양도통지서 포함</mark></span>':'')+'<span class="l7 l7d">('+esc(mo[2])+')</span>';}}
   if(rare&&!xl){var rt=rareTitle(x);if(rt)tt=rt;}
   return '<button class="card txt'+(xl?' xl':'')+'" data-set="'+x.id+'" aria-pressed="'+on+'"><span class="tx"><b>'+tt+'</b><span><b style="color:var(--accent)">'+esc(x.ho||"")+'</b></span></span></button>';
 }
@@ -3242,7 +3243,7 @@ function qSnip(x,toks){var s=qClean(x),p=-1;toks.forEach(function(t){if(p<0)p=s.
 function qMark(t,toks){var h=esc(t);toks.forEach(function(k){if(k.length<2)return;var e=esc(k).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp("("+e+")(?![^<]*>)","gi"),"<mark>$1</mark>");});return h;}
 function qFind(q){
   if(!QIDX||(!QIDX.r&&R)){SETS.forEach(function(s){s.parts.forEach(function(k){if(CK[k])delete CK[k].__q;});});QIDX=qBuild();QIDX.r=!!R;}
-  var toks=q.trim().split(/\s+/).filter(Boolean),nt=toks.map(qN).filter(Boolean);if(!nt.length||nt.every(function(t){return t.length<2&&!/\d/.test(t);}))return null;
+  var toks=q.trim().split(/\s+/).filter(Boolean),nt=toks.map(qN).map(function(t){return t.replace("양수양도","양도양수").replace("채권통지","양도통지");}).filter(Boolean);if(!nt.length||nt.every(function(t){return t.length<2&&!/\d/.test(t);}))return null;
   var nq=q.replace(/\s/g,"").match(/^질의?(\d+)번?$/)||q.trim().match(/^(\d{1,3})번?$/),G=[[],[],[],[],[]];
   QIDX.forEach(function(e){
     if(nq){if(e.g===2&&e.n===+nq[1])G[2].push([9,e]);return;}
@@ -3251,8 +3252,9 @@ function qFind(q){
   });
   G.forEach(function(g){g.sort(function(a,b){return b[0]-a[0];});});return {G:G,toks:toks};
 }
+function qT(id){var t=SK[id].t;return id==="s_ctn"?t.replace("반송된 내용증명","반송된 내용증명(채권양도통지서 포함)"):t;}
 function qHtml(){
-  var q=QSTATE.q;if(!q.trim())return '<div class="qch">'+["판결문","지급명령","보정명령","이행권고결정","내용증명","상속","등본"].map(function(t){return '<button type="button" data-qset="'+t+'">'+t+'</button>';}).join("")+'</div>';
+  var q=QSTATE.q;if(!q.trim())return '<div class="qch">'+["판결문","지급명령","보정명령","이행권고결정","내용증명","양도양수","상속","등본"].map(function(t){return '<button type="button" data-qset="'+t+'">'+t+'</button>';}).join("")+'</div>';
   var r=qFind(q);if(!r)return '<div class="qn">두 글자 이상 입력하세요.</div>';
   var N=["바로 답","서류 선택","질의회신","편람 원문","검토할 내용"],MX=[3,4,4,2,3],o="",tot=0;
   if(qN(q).indexOf("등본")>=0){
@@ -3265,8 +3267,14 @@ function qHtml(){
       r.G[1]=r.G[1].filter(function(z){return !SK[z[1].id]||SK[z[1].id].sg!==HG;});
     });
   }
+  if(/양도|양수|채권통지/.test(qN(q))){
+    var YB=function(id,ad){return '<button type="button" class="qr" data-qgo="'+id+'"'+(ad?' data-qadd="'+ad+'"':'')+'><b>'+qMark(qT(id),r.toks)+'</b><small>'+esc(SK[id].ho)+' · 이 서류로 시작</small></button>';};
+    o+='<div class="qd3"><h4>'+esc(FREQ.filter(function(f){return f[1].indexOf("s_ctn")>=0;})[0][2].replace(/\n/g," ").replace(/ \//g,"\u00a0/"))+'</h4>'+YB("s_ctn","yangdo")+'</div>'
+      +'<div class="qd3"><h4>'+esc(GROUPS[0][1])+'</h4>'+YB("s_bjyang")+YB("s_yang")+'</div>';
+    r.G[1]=r.G[1].filter(function(z){return ["s_ctn","s_bjyang","s_yang"].indexOf(z[1].id)<0;});
+  }
   r.G.forEach(function(g,i){if(!g.length)return;tot+=g.length;var all=QSTATE.all[i],L=all?g:g.slice(0,MX[i]);
-    o+='<div class="qg"><h4>'+N[i]+' <small>'+g.length+'</small></h4>'+L.map(function(z){var e=z[1],T=qMark(e.t,r.toks);
+    o+='<div class="qg"><h4>'+N[i]+' <small>'+g.length+'</small></h4>'+L.map(function(z){var e=z[1],T=qMark(i===1?qT(e.id):e.t,r.toks);
       if(i===0){var d=QTOP[e.i];return '<div class="qa"><b>'+T+'</b><p>'+qMark(d.a,r.toks)+'</p><small>근거: '+esc(d.b)+'</small></div>';}
       if(i===1)return '<button type="button" class="qr" data-qgo="'+e.id+'"><b>'+T+'</b><small>'+esc(e.ho)+' · 이 서류로 시작</small></button>';
       if(i===2)return e.full?'<button type="button" class="qr" data-qq="'+e.n+'"><b>질의 '+e.n+'. '+T+'</b><small>'+qMark(qSnip(e.x,r.toks),r.toks)+'</small></button>':'<div class="qr no"><b>질의 '+e.n+'. '+T+'</b><small>사례집 p.'+e.pg+' (제목만 있음)</small></div>';
@@ -3285,7 +3293,7 @@ document.addEventListener("click",function(e){
   if(t.id==="qx"){QSTATE={q:"",all:{}};document.getElementById("qin").value="";qUp();document.getElementById("qin").focus();}
   else if(A("data-qset")){QSTATE={q:A("data-qset"),all:{}};document.getElementById("qin").value=QSTATE.q;qUp();}
   else if(A("data-qall")){QSTATE.all[A("data-qall")]=1;qUp();}
-  else if(A("data-qgo")){var id=A("data-qgo");applySet(id);S.step=A("data-st")?+A("data-st"):id==="s_att"?2:1;render();window.scrollTo(0,0);}
+  else if(A("data-qgo")){var id=A("data-qgo");applySet(id);if(A("data-qadd"))S.cards[A("data-qadd")]=1;S.step=A("data-st")?+A("data-st"):id==="s_att"?2:1;render();window.scrollTo(0,0);}
   else if(A("data-qq")){var d=REFSRC.q[A("data-qq")];qDlg("질의 "+A("data-qq")+". "+d.t+(d.p?" (사례집 p."+d.p+")":""),srcQ(d.x));}
   else if(A("data-qp"))qDlg("편람 p."+A("data-qp"),srcPage(REFSRC.pg[A("data-qp")]));
   else if(A("data-ntact")==="print")ntPrint();
